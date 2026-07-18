@@ -2,8 +2,7 @@ services:
   zkteco-api:
     build: .
     container_name: zkteco-api
-    ports:
-      - "9876:9876"
+    network_mode: "host"
     environment:
       - TZ=America/Argentina/Buenos_Aires
     restart: unless-stopped
