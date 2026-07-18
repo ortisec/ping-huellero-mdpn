@@ -44,7 +44,7 @@ def _fetch_device_info(ip: str, port: int, password: int, timeout: int) -> Devic
     client = ZKTecoClient(ip, port, password, timeout)
     with client as conn:
         try:
-            face_version = conn.get_face_version()
+            face_version = str(conn.get_face_version())
         except Exception:
             face_version = None
         return DeviceInfo(
@@ -53,7 +53,7 @@ def _fetch_device_info(ip: str, port: int, password: int, timeout: int) -> Devic
             platform=conn.get_platform(),
             device_name=conn.get_device_name(),
             face_version=face_version,
-            fp_version=conn.get_fp_version(),
+            fp_version=str(conn.get_fp_version()),
         )
 
 
