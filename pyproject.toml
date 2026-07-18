@@ -1,0 +1,11 @@
+[project]
+name = "ping-huellero-mdpn"
+version = "0.1.0"
+description = "API para extraer datos de dispositivos de asistencia ZKTeco"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "pyzk>=0.6.0",
+]
