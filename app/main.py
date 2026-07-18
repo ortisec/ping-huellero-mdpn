@@ -1,9 +1,11 @@
 import asyncio
 import logging
+import traceback
 from datetime import datetime
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from zk import const
 
 from app.schemas import Attendance, DeviceInfo, HealthResponse, User
@@ -21,6 +23,33 @@ app = FastAPI(
     description="API para extraer datos de dispositivos de asistencia ZKTeco",
     version="1.0.0",
 )
+
+
+@app.exception_handler(ZKTecoConnectionError)
+async def connection_error_handler(request: Request, exc: ZKTecoConnectionError):
+    logger.error("Connection error: %s", exc)
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+
+@app.exception_handler(ZKTecoTimeoutError)
+async def timeout_error_handler(request: Request, exc: ZKTecoTimeoutError):
+    logger.error("Timeout error: %s", exc)
+    return JSONResponse(status_code=504, content={"detail": str(exc)})
+
+
+@app.exception_handler(ZKTecoError)
+async def zkteco_error_handler(request: Request, exc: ZKTecoError):
+    logger.error("ZKTeco error: %s", exc)
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception):
+    logger.error("Unhandled error: %s\n%s", exc, traceback.format_exc())
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Error interno del servidor: {exc}"},
+    )
 
 DEFAULT_IP = "192.168.18.202"
 DEFAULT_PORT = 4370
@@ -128,14 +157,7 @@ async def get_device_info(
     password: int = Query(DEFAULT_PASSWORD, description="Contraseña del dispositivo"),
     timeout: int = Query(DEFAULT_TIMEOUT, description="Timeout de conexión en segundos"),
 ):
-    try:
-        return await _run_in_thread(_fetch_device_info, ip, port, password, timeout)
-    except ZKTecoTimeoutError as e:
-        raise HTTPException(status_code=504, detail=str(e))
-    except ZKTecoConnectionError as e:
-        raise HTTPException(status_code=502, detail=str(e))
-    except ZKTecoError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+    return await _run_in_thread(_fetch_device_info, ip, port, password, timeout)
 
 
 @app.get("/api/v1/device/users", response_model=list[User], tags=["device"])
@@ -145,14 +167,7 @@ async def get_users(
     password: int = Query(DEFAULT_PASSWORD, description="Contraseña del dispositivo"),
     timeout: int = Query(DEFAULT_TIMEOUT, description="Timeout de conexión en segundos"),
 ):
-    try:
-        return await _run_in_thread(_fetch_users, ip, port, password, timeout)
-    except ZKTecoTimeoutError as e:
-        raise HTTPException(status_code=504, detail=str(e))
-    except ZKTecoConnectionError as e:
-        raise HTTPException(status_code=502, detail=str(e))
-    except ZKTecoError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+    return await _run_in_thread(_fetch_users, ip, port, password, timeout)
 
 
 @app.get("/api/v1/device/attendance", response_model=list[Attendance], tags=["device"])
@@ -168,11 +183,5 @@ async def get_attendance(
         return await _run_in_thread(
             _fetch_attendance, ip, port, password, timeout, date_from, date_to
         )
-    except ZKTecoTimeoutError as e:
-        raise HTTPException(status_code=504, detail=str(e))
-    except ZKTecoConnectionError as e:
-        raise HTTPException(status_code=502, detail=str(e))
-    except ZKTecoError as e:
-        raise HTTPException(status_code=502, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=f"Formato de fecha inválido: {e}")

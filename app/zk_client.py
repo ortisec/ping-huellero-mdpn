@@ -2,6 +2,7 @@ import logging
 import socket
 
 from zk import ZK
+from zk.exception import ZKNetworkError
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ class ZKTecoClient:
         self.port = port
         self.password = password
         self.timeout = timeout
-        self._zk = ZK(ip, port=port, timeout=timeout, password=password)
+        self._zk = ZK(ip, port=port, timeout=timeout, password=password, ommit_ping=True)
         self._conn = None
 
     def connect(self):
@@ -40,6 +41,10 @@ class ZKTecoClient:
         except (ConnectionRefusedError, OSError) as e:
             raise ZKTecoConnectionError(
                 f"No se pudo conectar a {self.ip}:{self.port} - {e}"
+            ) from e
+        except ZKNetworkError as e:
+            raise ZKTecoConnectionError(
+                f"No se puede alcanzar {self.ip}:{self.port} - el host responde ping pero pyzk no puede conectar (ICMP bloqueado en el contenedor)"
             ) from e
         except Exception as e:
             raise ZKTecoError(
