@@ -71,7 +71,7 @@ def _fetch_users(ip: str, port: int, password: int, timeout: int) -> list[User]:
                     str(getattr(user, "privilege", privilege_default)),
                 ),
                 password=user.password,
-                group_id=user.group_id,
+                group_id=int(user.group_id) if user.group_id else 0,
                 user_id=user.user_id,
             )
             for user in users
